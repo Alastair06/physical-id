@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>实物ID 家庭耐用品档案</title>
+  <link rel="stylesheet" href="./styles.css?v=20261225103022">
+  <meta name="physical-app-mode" content="static" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+</head>
+<body>
+  <div id="vault-lock-screen" class="vault-lock-screen is-hidden" role="dialog" aria-modal="true" aria-label="解锁实物档案"></div>
+  <div id="notchToast" class="notch-toast" role="status" aria-live="polite"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+          <path d="M7 9h6"></path>
+          <path d="M7 13h4"></path>
+          <path d="M16 10v4"></path>
+          <path d="M18 9v6"></path>
+        </svg>
+      </div>
+      <h1 class="brand-title">实物ID</h1>
+      <span class="brand-sub">家庭耐用品档案</span>
+      <nav id="viewSwitcher" class="view-switcher" aria-label="视图切换">
+        <button type="button" class="view-tab is-active" data-view="panorama">全景总览</button>
+        <button type="button" class="view-tab" data-view="ledger">明细台账</button>
+      </nav>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="search-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input id="searchInput" class="search-input" type="search" placeholder="搜名称、实物ID、渠道、SN 或说明书关键词" autocomplete="off">
+        <button id="searchClearBtn" class="search-clear" type="button" aria-label="清空搜索">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <button id="manualOnlyBtn" class="toggle-btn" type="button" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path>
+        </svg>
+        仅看含说明书
+      </button>
+
+      <button id="openCsvBtn" class="toggle-btn" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        导入导出
+      </button>
+
+      <button id="lockVaultBtn" class="toggle-btn" type="button" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        锁定
+      </button>
+
+      <button id="openCreateBtn" class="btn-primary" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14"></path>
+        </svg>
+        新增物品
+      </button>
+    </div>
+  </header>
+
+  <main id="panoramaView" class="panorama-main" aria-label="全景总览"></main>
+
+  <div id="ledgerWorkspace" class="workspace" hidden>
+    <aside class="sidebar" aria-label="筛选导航">
+      <div class="nav-group">
+        <p class="nav-group-label">品类筛选</p>
+        <div id="catNavList" class="nav-list"></div>
+      </div>
+
+      <div class="nav-group">
+        <p class="nav-group-label">状态筛选</p>
+        <div id="statusNavList" class="nav-list"></div>
+      </div>
+
+      <div class="sidebar-note">
+        <strong>一物一档本地留底</strong>
+        原件存放在本地：<br><span class="mono" style="font-size:13px;word-break:break-all;">02-原始档案/编码_物品名/</span><br>脱离网页也可直接翻查发票原件及操作速查卡。
+        <div id="lanAccessNote" class="lan-note"></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="page-header">
+        <div>
+          <h2 id="viewHeading" class="page-title">全部家庭耐用品</h2>
+          <p id="viewSubtitle" class="page-desc">数据及原件 100% 留存本地，支持跨说明书全文搜索。</p>
+        </div>
+        <div id="resultMeta" class="result-meta num"></div>
+      </div>
+
+      <div class="mobile-filters" aria-label="移动端筛选">
+        <div id="mobileCatChips" class="chip-scroll"></div>
+        <div id="mobileStatusChips" class="chip-scroll"></div>
+      </div>
+
+      <section id="metricsStrip" class="metrics-strip" aria-label="核心资产统计"></section>
+
+      <div id="searchHintBar" class="search-hint-bar"></div>
+
+      <section class="ledger-wrap" aria-label="物品台账">
+        <div class="ledger-header">
+          <div>实物ID / 物品信息</div>
+          <div>购买时间及渠道</div>
+          <div>金额及成本</div>
+          <div>服役时长</div>
+          <div>保修状态</div>
+        </div>
+        <div id="ledgerList"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Slide-over Detail Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="detailDrawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-header">
+      <div>
+        <div id="drawerBadges" class="drawer-badges"></div>
+        <h3 id="drawerTitle" class="drawer-title">物品详情</h3>
+        <div id="drawerBrand" class="drawer-brand"></div>
+      </div>
+      <button id="closeDrawerBtn" class="icon-close" type="button" aria-label="关闭详情">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <div id="drawerBody" class="drawer-body"></div>
+  </aside>
+
+  <!-- Create / Edit / AI Parse Modal -->
+  <div id="itemModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="itemModalTitle" class="modal-title">新增物品</h3>
+        <button id="closeItemModalBtn" class="icon-close" type="button" aria-label="关闭弹窗">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="itemModalBody" class="modal-body"></div>
+      <div id="itemModalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- Manual AI Parse / Edit Modal -->
+  <div id="manualModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="manualModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="manualModalTitle" class="modal-title">操作速查卡</h3>
+        <button id="closeManualModalBtn" class="icon-close" type="button" aria-label="关闭弹窗">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="manualModalBody" class="modal-body"></div>
+      <div id="manualModalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- CSV Import / Export Modal -->
+  <div id="csvModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="csvModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="csvModalTitle" class="modal-title">CSV 批量导入导出</h3>
+        <button id="closeCsvModalBtn" class="icon-close" type="button" aria-label="关闭弹窗">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="csvModalBody" class="modal-body"></div>
+      <div id="csvModalFooter" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js?v=20261225103022"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
